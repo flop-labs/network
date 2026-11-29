@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Stage one service's release notes in this repository as a draft release.
+# Publish one service's release notes in this repository as a release.
 #
 # Each release gets its own notes commit: GitHub dates a release by its commit and uses that
-# date to order releases, so releases sharing a commit would all tie. A person publishes the
-# draft. A published release is never changed; ship a new version instead.
+# date to order releases, so releases sharing a commit would all tie. The release publishes once
+# the notes pass the checks below; a draft left by an earlier run is published in place. A
+# published release is never changed; ship a new version instead.
 set -euo pipefail
 
 die() {
@@ -54,11 +55,11 @@ done
 [[ -n $commit ]] || die "could not commit $path"
 
 body=$(jq -n --arg tag "$tag" --arg commit "$commit" --arg name "$SERVICE $VERSION" --arg notes "$NOTES" \
-  '{tag_name: $tag, target_commitish: $commit, name: $name, body: $notes, draft: true,
+  '{tag_name: $tag, target_commitish: $commit, name: $name, body: $notes, draft: false,
     make_latest: "false"}')
 if [[ -n $release ]]; then
   gh api -X PATCH "repos/$TARGET_REPO/releases/$release_id" --input - --silent <<<"$body"
 else
   gh api -X POST "repos/$TARGET_REPO/releases" --input - --silent <<<"$body"
 fi
-echo "staged draft release $tag at $commit"
+echo "published release $tag at $commit"
