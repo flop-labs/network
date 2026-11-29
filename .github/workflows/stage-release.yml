@@ -1,6 +1,6 @@
 name: Stage service release
 
-# Called from a source repository to stage public release notes here as a draft release.
+# Called from a source repository to publish its release notes here as a release.
 # The caller's repository must be listed for the service in .github/release-sources.txt.
 
 on:
