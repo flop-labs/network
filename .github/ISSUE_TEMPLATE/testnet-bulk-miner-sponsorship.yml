@@ -8,7 +8,7 @@ body:
       value: >-
         This is for Testnet bulk sponsorship only, not permission to mine or a Mainnet requirement.
         Below 10 H100-equivalents (4,000,000 Gₙ/s) of verified, ready capacity, use
-        [automatic faucet sponsorship](https://docs.flop.network/docs/run-miner?network=testnet#testnet-sponsorship). If a valid request fails, [report the exact faucet error](https://github.com/flop-labs/network/issues/new?template=node-bug.yml) instead.
+        [automatic faucet sponsorship](https://docs.flop.network/docs/run-miner?network=testnet). If a valid request fails, [report the exact faucet error](https://github.com/flop-labs/network/issues/new?template=node-bug.yml) instead.
         Reopen or update your existing application rather than starting another one.
         This is public: never post keys, seeds, keystores, credentials, or private configuration.
   - type: checkboxes
