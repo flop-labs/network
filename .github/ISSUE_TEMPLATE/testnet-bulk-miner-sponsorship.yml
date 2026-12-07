@@ -1,0 +1,54 @@
+name: Testnet bulk miner sponsorship
+description: Request a bulk sponsorship key for a ready fleet of at least 10 H100-equivalents (4,000,000 Gₙ/s).
+title: "access: Testnet bulk miner sponsorship — "
+labels: ["status:intake", "type:application", "net:testnet"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        This is for Testnet bulk sponsorship only, not permission to mine or a Mainnet requirement.
+        Below 10 H100-equivalents (4,000,000 Gₙ/s) of verified, ready capacity, use
+        [automatic faucet sponsorship](https://docs.flop.network/docs/run-miner?network=testnet#testnet-sponsorship). If a valid request fails, [report the exact faucet error](https://github.com/flop-labs/network/issues/new?template=node-bug.yml) instead.
+        Reopen or update your existing application rather than starting another one.
+        This is public: never post keys, seeds, keystores, credentials, or private configuration.
+  - type: checkboxes
+    id: eligibility
+    attributes:
+      label: Before applying
+      options:
+        - label: My fleet has at least 10 H100-equivalents (4,000,000 Gₙ/s) of verified capacity ready for Testnet, without counting planned capacity or counting hardware twice.
+          required: true
+        - label: I have at least one existing Testnet miner and am including its public SS58 address below.
+          required: true
+  - type: input
+    id: miner
+    attributes:
+      label: Existing Testnet miner SS58
+      description: Public address of at least one existing Testnet miner. Do not enter the operator key address here.
+    validations:
+      required: true
+  - type: textarea
+    id: capacity
+    attributes:
+      label: Ready fleet capacity
+      description: List GPU models and counts, aggregate H100e or Gₙ/s, and public calibration or comparable verification. Exclude planned or duplicate hardware.
+      placeholder: |
+        GPU model and count by host or serving group:
+        Total ready capacity (H100e or Gₙ/s):
+        Public miner addresses and calibration or readiness evidence:
+    validations:
+      required: true
+  - type: input
+    id: operator
+    attributes:
+      label: Operator key SS58
+      description: The public address of the offline operator key that would issue grants; do not share key material.
+    validations:
+      required: true
+  - type: input
+    id: quota
+    attributes:
+      label: Requested miner-account quota
+      description: The number of ready miners to sponsor. Account count alone does not establish GPU capacity.
+    validations:
+      required: true
