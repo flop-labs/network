@@ -1,0 +1,66 @@
+name: Bulk miner sponsorship
+description: Apply for a Testnet or Devnet bulk miner sponsorship key. Testnet fleets need at least 10 H100e.
+title: "access: Bulk miner sponsorship — "
+labels: ["status:intake", "type:application"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        This application covers Testnet and Devnet bulk sponsorship, not permission to mine.
+        **Testnet:** Apply only with at least 10 H100-equivalents (4,000,000 Gₙ/s) of verified, ready capacity and one existing Testnet miner.
+        Smaller fleets should use [automatic faucet sponsorship](https://docs.flop.network/docs/run-miner?network=testnet).
+        **Devnet:** See the [Devnet miner guide](https://docs.flop.network/docs/run-miner?network=devnet) for the automatic and operator lanes.
+        If a valid faucet request fails, [report the exact error](https://github.com/flop-labs/network/issues/new?template=node-bug.yml) instead.
+        Reopen or update your existing application rather than starting another one.
+        This is public: never post keys, seeds, keystores, credentials, or private configuration.
+  - type: dropdown
+    id: network
+    attributes:
+      label: Network
+      options:
+        - testnet
+        - devnet
+      default: 0
+    validations:
+      required: true
+  - type: checkboxes
+    id: eligibility
+    attributes:
+      label: Before applying
+      options:
+        - label: I am applying for a bulk operator key, not individual sponsorship. For Testnet, I confirm at least 10 H100-equivalents (4,000,000 Gₙ/s) of verified, ready capacity.
+          required: true
+        - label: For Testnet or when reopening an application, I am including the SS58 address of at least one existing miner on the selected network.
+          required: true
+  - type: input
+    id: miner
+    attributes:
+      label: Existing miner SS58
+      description: Public miner address on the selected network, not your operator key. Required on Testnet and for reopen requests. For a first Devnet application without an existing miner, enter Not yet registered.
+    validations:
+      required: true
+  - type: textarea
+    id: capacity
+    attributes:
+      label: Ready fleet capacity
+      description: List GPU models and counts, aggregate H100e or Gₙ/s, and public calibration or comparable verification. Exclude planned or duplicate hardware.
+      placeholder: |
+        GPU model and count by host or serving group:
+        Total ready capacity (H100e or Gₙ/s):
+        Public miner addresses and calibration or readiness evidence:
+    validations:
+      required: true
+  - type: input
+    id: operator
+    attributes:
+      label: Operator key SS58
+      description: The public address of the offline operator key that would issue grants; do not share key material.
+    validations:
+      required: true
+  - type: input
+    id: quota
+    attributes:
+      label: Requested miner-account quota
+      description: The number of ready miners to sponsor. Account count alone does not establish GPU capacity.
+    validations:
+      required: true
