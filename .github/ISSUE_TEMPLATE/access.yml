@@ -10,7 +10,7 @@ body:
         Never paste a seed, account.json, .env, keystore, private key, bearer or API key. Questions
         the docs answer go to [ask.flop.finance](https://ask.flop.finance); devnet miners need no
         request while automatic sponsorship has room.
-        Testnet miners normally use [automatic faucet sponsorship](https://docs.flop.network/docs/run-miner?network=testnet#testnet-sponsorship).
+        Testnet miners normally use [automatic faucet sponsorship](https://docs.flop.network/docs/run-miner?network=testnet).
         For a valid faucet request that fails, [report the exact error](https://github.com/flop-labs/network/issues/new?template=node-bug.yml) rather than requesting approval.
         Fleets with at least 10 H100-equivalents (4,000,000 Gₙ/s) of verified, ready capacity should use the [separate Testnet bulk application](https://github.com/flop-labs/network/issues/new?template=testnet-bulk-miner-sponsorship.yml).
         The operator quota option below is Devnet only.
