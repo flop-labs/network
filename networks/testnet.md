@@ -11,6 +11,10 @@ These values identify FLOP Testnet. Compare them with what your wallet, node or 
 | Token | FLOP, 18 decimals |
 | SS58 prefix | 42 |
 
+## Test GPU miner discovery and inference
+
+[Check two public model listings, send a request to each and set up model routes on a miner](testnet-model-routes.md). Catalog checks require no wallet or API key.
+
 ## Offline wallets (Polkadot Vault)
 
 Polkadot Vault adds FLOP Testnet from two signed QR codes: one with the network specs and one

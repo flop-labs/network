@@ -1,0 +1,30 @@
+name: Public model routes
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/model-routes.yml
+      - networks/testnet-model-routes.md
+      - networks/testnet-oci-models.md
+      - releases/models/**
+      - tools/model-routes/**
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/model-routes.yml
+      - networks/testnet-model-routes.md
+      - networks/testnet-oci-models.md
+      - releases/models/**
+      - tools/model-routes/**
+
+permissions:
+  contents: read
+
+jobs:
+  probe-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - run: uv run --no-project python -m unittest discover -s tools/model-routes -p 'test_probe_dual_gpu.py' -v
