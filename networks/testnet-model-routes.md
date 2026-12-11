@@ -2,7 +2,14 @@
 
 One Testnet miner account can serve two independently qualified models. Each has its own session signing key, HTTPS endpoint and measured backend. One worker coordinates transactions for the account. Its stake, bond, calibration, offer nonces and reservation capacity are shared. Adding a model does not double the capacity you can sell.
 
-**Which setup can I use?** For the published single-model miner pack, follow [Run a FLOP miner](https://docs.flop.network/docs/run-miner?network=testnet). The pack does not include the OCI setup described here. Use the procedure below if your operator supplies a reviewed Linux bundle containing `provision-ready.mjs` and `miner-worker.mjs`, the matching `flop-model-artifact` helper and a signed release for each model. End-to-end paid Testnet qualification of the two-model setup is still open. Keep an existing public miner on its qualified configuration until your installed worker, mailbox, admission writer and broker all support independent model routes.
+**Which setup can I use?** The [public OCI release guide](testnet-oci-models.md)
+provides the actual Qwen3 weights, signed proof bundles, verifier and worker image,
+plus a catalog generator for one or two GPU routes. For the older published
+single-model miner pack, follow [Run a FLOP miner](https://docs.flop.network/docs/run-miner?network=testnet).
+The older pack does not include this OCI provisioner. Paid Testnet qualification
+of the two-model HDR5 miner remains open. Keep an existing miner on its qualified
+configuration until its worker, mailbox, admission writer and broker support
+independent model routes.
 
 ## Try both models on public Testnet
 
@@ -45,41 +52,28 @@ The [dual-GPU probe](../tools/model-routes/probe_dual_gpu.py) and its [fixture t
 python3 -m unittest discover -s tools/model-routes -p 'test_probe_dual_gpu.py'
 ```
 
-For a hardware run, first provision the two routes as described below. This probe expects one dedicated GPU per model, Qwen3-8B and Qwen3-32B-FP8, BF16 activations and measured TOPLOC backends. On that host, load the existing backend bearer into `INFERENCE_API_KEY` through your local secret configuration. The probe needs no miner signer and sends no transactions.
+For a hardware run, first provision the two routes as described below, retaining
+`PUBLIC_REPO` and `WORK_DIR` from the OCI guide. This probe expects one dedicated GPU per model, Qwen3-8B and Qwen3-32B-FP8, BF16 activations and measured TOPLOC backends. On that host, load the existing backend bearer into `INFERENCE_API_KEY` through your local secret configuration. The probe needs no miner signer and sends no transactions.
 
 ```sh
 umask 077
-python3 tools/model-routes/probe_dual_gpu.py \
-  --routes /var/lib/flop-miner/routes/ready-models.json > dual-gpu-result.json
+uv run --no-project python "$PUBLIC_REPO/tools/model-routes/probe_dual_gpu.py" \
+  --routes "$WORK_DIR/routes/ready-models.json" > "$WORK_DIR/dual-gpu-result.json"
 ```
 
 A passing result records both model identities, overlapping request windows on first and warm inference, captured TOPLOC lanes and HTTP 400 for requests using the other model’s hash. If you have already safely stopped the dedicated 32B backend, add `--8b-only` to verify continued 8B service. The probe does not stop containers. Keep the raw result local because it identifies your GPUs. When reporting a test, share the model slugs, software versions, mode and pass or failure reason. Never share a token or key file.
 
 ## Prepare the models on your host
 
-1. On an NVIDIA Linux host with Docker and the NVIDIA container toolkit, allocate one GPU slot per ready model. A slot can span several GPUs. Simultaneous slots must use disjoint GPU UUIDs. Each needs its own loopback backend port, session port and stable TLS hostname. Point each hostname at its own session port when enabling discovery. Keep the backend ports private.
-2. Obtain the approved catalog for your host and network. It must identify each model, decode policy, digest-pinned backend image, GPU slot and exact checkpoint directory. OCI delivery also needs the signed release descriptor, independently trusted public key, expected contract, runtime profile, registry pull access and enough local disk for blobs, staging and verified weights. A model name or image tag alone cannot supply these.
-3. From the reviewed bundle directory, use a selection like the one below. The model names and slot IDs must exist in your catalog. Keep only the first row for one model. Pre-create private persistent directories for keys and route output. Supply the network's pinned `RPC_ENDPOINT`, the shared backend `INFERENCE_API_KEY` and any `OCI_REGISTRY_AUTH` through the host's secret configuration. The provisioner does not need the miner account key.
+Follow the [public OCI model guide](testnet-oci-models.md) to obtain the actual
+weights, verify the independently pinned releases and extract the public worker
+bundle. Its catalog generator accepts one or two GPU placements and derives the
+immutable checkpoint paths. Use the generated `routes/provision.json` as the
+provisioner input and retain `routes/ready-models.json` as its output.
 
-```json
-{
-  "catalog": "/etc/flop-miner/approved-models.json",
-  "key_dir": "/var/lib/flop-miner/keys",
-  "routes": [
-    { "model": "qwen/qwen3-8b", "slot": "qwen3-8b" },
-    { "model": "qwen/qwen3-32b-fp8", "slot": "qwen3-32b-fp8" }
-  ]
-}
-```
-
-Save the selection as `/etc/flop-miner/provision.json` and run:
-
-```sh
-node provision-ready.mjs --config /etc/flop-miner/provision.json \
-  --output /var/lib/flop-miner/routes/ready-models.json
-```
-
-The tool verifies the signed release, prepares the checkpoint on local disk, bind-mounts it read-only at `/models/checkpoint` and waits for measured backend health. Keep the output file and the container receipts beside it. If provisioning fails, preserve the cache and receipts, correct the cause and retry the same command. A healthy first backend can survive a failure on the second. This step alone neither advertises the miner nor opens a paid channel. Stop here for private backend testing.
+The guide includes both single-model and dual-model measured inference checks.
+Provisioning starts private backends; it does not advertise the miner or open a
+paid channel. Continue below only when the checks pass.
 
 ## Enable discovery when ready
 

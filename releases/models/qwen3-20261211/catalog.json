@@ -1,0 +1,91 @@
+{
+  "schema": "flop.public-model-qualification.v1",
+  "release": "qwen3-20261211",
+  "public_key": {
+    "path": "release-public.pem",
+    "pem_sha256": "94b2a70fc3df90fd18ab6a3100b9cda43bdcc4fd3b876d98e191a98a2626b9cd",
+    "key_id": "1a4eede336201cb0465549c6231d6ca5b73256061cbf0fd710ca53c747c87775"
+  },
+  "verifier": {
+    "version": "0.2.0",
+    "bundle": "registry.flop.network/public/model-artifact@sha256:1f781428f95d81999ff98c730753c9581cbb06bc67333fcda27d55b6473f2fb9",
+    "wheel": "flop_model_artifact-0.2.0-py3-none-any.whl",
+    "wheel_sha256": "e4e17b39c5779e5f8536047926ac11a6cbcc987e804cf57656ee6882f4361efd"
+  },
+  "runtime_source": "6c507eab5ae1ac8456eb1d04195909eb15ec9109",
+  "models": [
+    {
+      "id": "qwen/qwen3-8b",
+      "repository": "public/qwen3-8b",
+      "artifact": "registry.flop.network/public/qwen3-8b@sha256:07fe78b65413ca7ba9f55fc2a71413e03f704f56c3152770fee709327a58e96b",
+      "verification_bundle": "registry.flop.network/public/qwen3-8b-proof@sha256:283b4006f5af9b1b702cd3d4a7378f8ae601cde9f312bf3a18573d90f41a4b54",
+      "checkpoint_bytes": 16397461266,
+      "identity": {
+        "root": "2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+        "scheme": "content-v1"
+      },
+      "source": {
+        "kind": "huggingface",
+        "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+        "uri": "https://huggingface.co/Qwen/Qwen3-8B"
+      },
+      "runtime": {
+        "image": "ghcr.io/flop-labs/flop-core/miner-vllm-toploc@sha256:66eacd7ad8e007830cf39edef85e810229f3d465a3a8600012abc16f5e58a8ac",
+        "profile": "private/qwen3@sha256:f7ab49c93d5937b254174c72f6dbdb00714c4856db8badffa6c88a4a8f07e956"
+      },
+      "precision": {
+        "activation_dtype": "bfloat16",
+        "weight_quantization": "none"
+      },
+      "file_sha256": {
+        "public.pem": "94b2a70fc3df90fd18ab6a3100b9cda43bdcc4fd3b876d98e191a98a2626b9cd",
+        "expected.json": "4f1e9fe969bebd1421341d49d08e2522c25986cd05265d0da665dae0aab1ad2b",
+        "release.json": "3a7a2d3737b7fcf9d557b6dc677d9d9bb960732e2747c5cddf1d75f121106b51",
+        "signature.json": "aa2462bae610cc9ab1a8d8cb91b2e5003c051ed61ecc30511e89b8af31befe44",
+        "profile.json": "f7ab49c93d5937b254174c72f6dbdb00714c4856db8badffa6c88a4a8f07e956"
+      },
+      "registry_model": "Qwen/Qwen3-8B",
+      "decode_policy_hash": "0xe991156ea50360c72a72245ce48f13dda2b4fb5a3abf146872abe93b2c0587a9"
+    },
+    {
+      "id": "qwen/qwen3-32b-fp8",
+      "repository": "public/qwen3-32b-fp8",
+      "artifact": "registry.flop.network/public/qwen3-32b-fp8@sha256:609961617e24c4d6ae25010b37ecfcd96cd0d679050f9b5ac65f81a4ea5d952b",
+      "verification_bundle": "registry.flop.network/public/qwen3-32b-fp8-proof@sha256:2b336204b6213f6add6b61d86f21fb723479c22d4f8513e40d4275ea959a7cb2",
+      "checkpoint_bytes": 34338579454,
+      "identity": {
+        "root": "68ea6d37ba07a5725bd9ec63053ea7b3cca2a224282b816b66fd43e73696bd8e",
+        "scheme": "content-v1"
+      },
+      "source": {
+        "kind": "huggingface",
+        "revision": "aa55da1ecc13d006e8b8e4f54579b1ea8c3db2df",
+        "uri": "https://huggingface.co/Qwen/Qwen3-32B-FP8"
+      },
+      "runtime": {
+        "image": "ghcr.io/flop-labs/flop-core/miner-vllm-toploc@sha256:66eacd7ad8e007830cf39edef85e810229f3d465a3a8600012abc16f5e58a8ac",
+        "profile": "private/qwen3@sha256:8729de08fbcd28bcd20f448ef01910d8b135a7a01b912aa622a8cb0a065c7c57"
+      },
+      "precision": {
+        "activation_dtype": "bfloat16",
+        "weight_quantization": "fp8-8"
+      },
+      "file_sha256": {
+        "public.pem": "94b2a70fc3df90fd18ab6a3100b9cda43bdcc4fd3b876d98e191a98a2626b9cd",
+        "expected.json": "303a999a14c77ca46d1faf37a76c428f5cd0d5ab9267af2e7d14d08b934d861f",
+        "release.json": "5cda6ec2f59952fe2db658e35f52e3eb5d6f95f0b97b3659bc981b9fa60043a0",
+        "signature.json": "e930266e5c138f7c8ca4beddc0389b32186f6a800ea9e4139b767a2fb2243161",
+        "profile.json": "8729de08fbcd28bcd20f448ef01910d8b135a7a01b912aa622a8cb0a065c7c57"
+      },
+      "registry_model": "Qwen/Qwen3-32B-FP8",
+      "decode_policy_hash": "0xae544b3df453acc8c11dbac5d700ef9b62eb11bf4f58a8a3939b62d250818238"
+    }
+  ],
+  "scope": "Artifact and GPU qualification releases. Registry signatures do not grant miner admission or paid readiness.",
+  "worker": {
+    "image": "ghcr.io/flop-labs/flop-core/miner-worker@sha256:5a574bf2f61b71ecb6160b0b1a8a66befd60e2adbc1bd375c8774692982746ba",
+    "version": "0.1.704",
+    "source_commit": "6c507eab5ae1ac8456eb1d04195909eb15ec9109",
+    "bundle_path": "/repo/sdk/miner-worker"
+  }
+}
