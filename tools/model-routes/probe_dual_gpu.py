@@ -31,6 +31,7 @@ LANE_COUNT = 8
 FINAL_NORM = 0xFFFFFFFF
 CHAT_PATH = "/v1/chat/completions"
 WRONG_MODEL_DETAIL = "toploc.model_hash does not match loaded model"
+RUN_LIMIT_SECONDS = 560
 
 
 class ProbeError(ValueError):
@@ -299,6 +300,13 @@ def run(routes, token, *, eight_only):
     return {"mode": "dual-GPU", "health": health, "waves": waves}
 
 
+def abort_on_timeout(_signum, _frame):
+    message = f"Private dual-GPU probe failed: {RUN_LIMIT_SECONDS} s limit reached\n"
+    os.write(2, message.encode())
+    # A hung executor thread must not delay process exit.
+    os._exit(1)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--routes", type=Path, required=True, help="provision-ready route JSON")
@@ -312,11 +320,13 @@ def main(argv=None):
         )
         routes = read_routes(args.routes)
         # Cap the entire CLI run even if a peer continually drips response bytes.
-        signal.alarm(560)
+        previous = signal.signal(signal.SIGALRM, abort_on_timeout)
+        signal.alarm(RUN_LIMIT_SECONDS)
         try:
             receipt = run(routes, token, eight_only=args.eight_only)
         finally:
             signal.alarm(0)
+            signal.signal(signal.SIGALRM, previous)
         print(json.dumps(receipt, indent=2))
     except (OSError, http.client.HTTPException, ValueError) as error:
         reason = str(error) if isinstance(error, ProbeError) else type(error).__name__

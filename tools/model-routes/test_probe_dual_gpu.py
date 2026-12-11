@@ -2,6 +2,10 @@
 
 import copy
 import json
+import os
+import signal
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -127,6 +131,44 @@ class ProbeTests(unittest.TestCase):
         for evidence in receipt["waves"]["warm"]["inference"]:
             self.assertEqual(evidence["wrong_model_http_status"], 400)
             self.assertEqual(evidence["toploc"]["lanes"], [8, -7, 6, -5, 4, -3, 2, -1])
+
+    @unittest.skipUnless(hasattr(signal, "SIGALRM"), "requires SIGALRM")
+    def test_cli_timeout_reports_failure_and_exits(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "routes.json"
+            path.write_text(json.dumps(self.routes))
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    """import signal
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+import probe_dual_gpu as probe
+
+def run(*args, **kwargs):
+    with ThreadPoolExecutor() as pool:
+        pool.submit(Event().wait)
+        signal.raise_signal(signal.SIGALRM)
+
+probe.run = run
+sys.exit(probe.main(sys.argv[1:]))
+""",
+                    "--routes",
+                    str(path),
+                ],
+                cwd=Path(probe.__file__).parent,
+                env={**os.environ, "INFERENCE_API_KEY": "test-bearer"},
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(
+            result.stderr, f"Private dual-GPU probe failed: {probe.RUN_LIMIT_SECONDS} s limit reached\n"
+        )
 
     def test_failed_measured_health_prevents_inference(self):
         invalid = {**health(self.first), "model_identity": "name-hash"}

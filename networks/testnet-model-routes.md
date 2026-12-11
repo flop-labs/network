@@ -28,7 +28,7 @@ curl -fsS "$BROKER/v1/models" | jq -e '
 
 An empty `shared_price_sources` means the catalog cites no account under both. Even a match is only discovery evidence. The broker chooses the provider for an ordinary request.
 
-To test inference, generate your own key on the [public broker](https://broker.testnet.flop.network/). The broker sponsors eligible requests subject to its allowance. Paste the key at the hidden Bash prompt and keep it out of logs.
+To test inference, generate your own key on the [public broker](https://broker.testnet.flop.network/). The broker sponsors eligible requests subject to its allowance. Use curl 7.76 or newer to see response headers and errors. Paste the key at the hidden Bash prompt and keep it out of logs.
 
 ```bash
 read -rs -p "Broker API key: " FLOP_BROKER_KEY; echo
@@ -36,7 +36,7 @@ for model in qwen/qwen3-8b qwen/qwen3-32b-fp8; do
   id=$(uuidgen)
   printf '%s request ID %s\n' "$model" "$id"
   jq -n --arg m "$model" '{model:$m, messages:[{role:"user",content:"Say hello."}], max_tokens:32}' |
-    curl -fsS "$BROKER/v1/chat/completions" -H "Authorization: Bearer $FLOP_BROKER_KEY" \
+    curl -sSi --fail-with-body "$BROKER/v1/chat/completions" -H "Authorization: Bearer $FLOP_BROKER_KEY" \
       -H "Idempotency-Key: $id" -H 'Content-Type: application/json' --data-binary @-
   echo
 done
