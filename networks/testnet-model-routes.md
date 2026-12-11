@@ -37,6 +37,24 @@ done
 
 For each request ID, query `GET /v1/keys/me/receipts/<request-id>` on the same broker with your bearer key. If a response was interrupted, check the receipt before retrying. For HTTP 429 honor `Retry-After`. HTTP 503 can mean the sponsored program is paused or that no eligible route is ready. A completion on each model is a useful public smoke test. Proving both settled on a particular miner also requires matching both channels to that miner and verifying each settlement and replay.
 
+## Test the GPU setup on your own host
+
+The [dual-GPU probe](../tools/model-routes/probe_dual_gpu.py) and its [fixture tests](../tools/model-routes/test_probe_dual_gpu.py) are public. The probe connects to loopback on the machine where you run it. That is what “private” in its output means. From a checkout of this public guide, anyone with Python 3 on Linux can run the fixtures without a GPU, registry access, account or API key.
+
+```sh
+python3 -m unittest discover -s tools/model-routes -p 'test_probe_dual_gpu.py'
+```
+
+For a hardware run, first provision the two routes as described below. This probe expects one dedicated GPU per model, Qwen3-8B and Qwen3-32B-FP8, BF16 activations and measured TOPLOC backends. On that host, load the existing backend bearer into `INFERENCE_API_KEY` through your local secret configuration. The probe needs no miner signer and sends no transactions.
+
+```sh
+umask 077
+python3 tools/model-routes/probe_dual_gpu.py \
+  --routes /var/lib/flop-miner/routes/ready-models.json > dual-gpu-result.json
+```
+
+A passing result records both model identities, overlapping request windows on first and warm inference, captured TOPLOC lanes and HTTP 400 for requests using the other model’s hash. If you have already safely stopped the dedicated 32B backend, add `--8b-only` to verify continued 8B service. The probe does not stop containers. Keep the raw result local because it identifies your GPUs. When reporting a test, share the model slugs, software versions, mode and pass or failure reason. Never share a token or key file.
+
 ## Prepare the models on your host
 
 1. On an NVIDIA Linux host with Docker and the NVIDIA container toolkit, allocate one GPU slot per ready model. A slot can span several GPUs. Simultaneous slots must use disjoint GPU UUIDs. Each needs its own loopback backend port, session port and stable TLS hostname. Point each hostname at its own session port when enabling discovery. Keep the backend ports private.
