@@ -15,6 +15,10 @@ These values identify FLOP Testnet. Compare them with what your wallet, node or 
 
 [Check two public model listings, send a request to each and set up model routes on a miner](testnet-model-routes.md). Catalog checks require no wallet or API key.
 
+## Run a broker
+
+[Set up a broker, fund it, choose a miner and verify one paid request](testnet-broker.md).
+
 ## Offline wallets (Polkadot Vault)
 
 Polkadot Vault adds FLOP Testnet from two signed QR codes: one with the network specs and one
