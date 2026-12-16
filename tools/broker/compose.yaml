@@ -1,0 +1,29 @@
+# FLOP Testnet broker on one host. Setup guide: networks/testnet-broker.md
+name: flop-broker
+services:
+  broker:
+    image: ${BROKER_IMAGE:?Set the broker image by digest}
+    platform: linux/amd64
+    env_file: ./broker.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3200"
+      GATEWAY_DB_PATH: /data/gateway.sqlite
+      GATEWAY_BROKER_STATE_DIR: /data/channels
+      GATEWAY_STATIC_MINERS_FILE: /run/flop/static-miners.json
+      GATEWAY_WARM_MAX_PER_KEY: "0"
+    volumes:
+      # The key ledger and the channel journal. Back them up together and never delete them
+      # while a channel is open.
+      - broker-data:/data
+      # The directory, not the file, so an atomic replace by rename is visible.
+      - ./miners:/run/flop:ro
+    ports:
+      - "127.0.0.1:${BROKER_PORT:-3210}:3200"
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 100s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  broker-data: {}
