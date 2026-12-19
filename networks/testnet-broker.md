@@ -168,11 +168,16 @@ made with your API keys.
 Issue one key. The quota is in FLOP and must be at least 1, or every request is refused. It limits
 what the key is charged for inference, not the network fees your wallet pays.
 
+`model_allowlist` takes the model's registry name, such as `Qwen/Qwen3-8B`, not the lowercase ID you
+send in requests. The first command looks it up in your broker's model list.
+
 ```bash
+REGISTRY_MODEL="$(curl -fsS http://127.0.0.1:3210/v1/models |
+  jq -er --arg model "$MODEL" '.data[] | select(.id == $model) | ."x-flop".registry_model')" &&
 (
 umask 077
 ADMIN="$(sed -n 's/^GATEWAY_ADMIN_KEY=//p' broker.env)"
-jq -n --arg model "$MODEL" '{owner: "first-test", quota: 2, rate_limit: 10, model_allowlist: [$model]}' |
+jq -n --arg model "$REGISTRY_MODEL" '{owner: "first-test", quota: 2, rate_limit: 10, model_allowlist: [$model]}' |
   curl -fsS http://127.0.0.1:3210/admin/keys -H "X-Gateway-Admin-Key: $ADMIN" \
     -H 'Content-Type: application/json' --data @- > key.json
 )
@@ -269,7 +274,7 @@ These come from requests:
 |---|---|
 | 401 `invalid_admin_credential`, 503 `admin_api_disabled` | The admin key is wrong, or `GATEWAY_ADMIN_KEY` is not set. |
 | 402 `quota_exceeded` | The key has less than 1 FLOP of quota left, or less than the request could cost. |
-| 401 `model_not_allowed` | The model is not in the key's `model_allowlist`. |
+| 401 `model_not_allowed` | The model's registry name is not in the key's `model_allowlist`. The lowercase model ID does not match. Issue a new key with `x-flop.registry_model` from `/v1/models`. |
 | 409 `request_in_progress` | The first request with this ID is still running. Read its receipt. |
 | 409 `miner_unavailable` | The pinned miner is unavailable. Admit it again or pick another. |
 | 429 `miner_capacity_reserved` | Other channels hold all of the miner's capacity. Wait or pick another miner. |
