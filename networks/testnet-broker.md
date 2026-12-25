@@ -39,12 +39,12 @@ npx flop --network testnet network status
 The last command must show the genesis hash in [testnet.md](testnet.md). Warnings that
 `@polkadot` packages have multiple versions are harmless.
 
-This guide is written for broker image 0.1.770. Pin it by digest, download it and check that the
+This guide uses broker image 0.1.882. Pin it by digest, download it and check that the
 FLOP build workflow signed it. No registry login is needed. Do not use the `latest` tag, which is
 older.
 
 ```bash
-export BROKER_IMAGE=ghcr.io/flop-labs/flop-core/broker-gateway@sha256:771e45a3027e58177d311a55fac0cbcb1e523ef88a4f20717f362d2371b1cf7e
+export BROKER_IMAGE=ghcr.io/flop-labs/flop-core/broker-gateway@sha256:f8e0edfd8d09d378aa241d3fd7b179d3d1f2af5f45601bd0f3fd511acdc25ff2
 echo "BROKER_IMAGE=$BROKER_IMAGE" > .env
 docker pull --platform linux/amd64 "$BROKER_IMAGE"
 cosign verify "$BROKER_IMAGE" \
@@ -91,13 +91,18 @@ read-only command shows the fee multiplier now and what recent openings paid:
 node cost.mjs 30
 ```
 
-Read the fees, not the escrows: other payers often lock far more than this broker does. Closing
-the channel is a further transaction.
+Closing the channel costs another transaction. The broker tips 8% of the quoted fee by
+default and has no extra fee cap. Check costs before sending traffic.
 
-**This setup has no fee limit.** FLOP's published clients
-refuse to open a channel when the multiplier is above their own limit, 50x by default. The broker
-pays whatever the chain charges. Run `cost.mjs` before you send traffic, and wait if the fee is
-more than you want to pay.
+To limit fees, set `GATEWAY_BROKER_MAX_TX_FEE_FLOP` in `broker.env`. The cap must cover
+the chosen tip plus the fee estimate with a 25% margin. It also applies to top-ups and
+recovery, so an overly low cap can delay settlement. Review it as fees change.
+
+To fix the opening tip, set `GATEWAY_BROKER_TX_TIP_FLOP` in the same file. A positive tip
+requires the fee cap. Zero disables opening tips. Other channel transactions keep adaptive
+tips. `GATEWAY_BROKER_FINALITY_WAIT_MS` accepts 15000–180000 and defaults to 60000. The
+transaction lifetime is 32 blocks, or 64 when finality lags by more than 24 blocks. A longer
+wait keeps the broker watching without extending that lifetime.
 
 ### Get Test FLOP
 
@@ -116,6 +121,35 @@ depend on paid inference. If the balance is short, send Test FLOP from another w
 wait for fees to fall. Keep enough for the opening, the escrow and the close. Claim before you
 start the broker, so two programs never sign with this wallet at the same time.
 
+## Optional prepaid channels
+
+By default the miner's minimum must fit both the request quote and the price of one unit
+of work. To use higher minimums with ordinary Testnet API keys, set both limits below in
+`broker.env`. Keep the guide's chain pricing and zero warm channels. Leave sponsored mode off.
+
+**The broker pays the full escrow at cooperative settlement.** Each request costs the key
+at most its quote. The same key can reuse the channel, but the operator pays for unused
+capacity. Choose limits you can afford. These example values let one 10 FLOP opening use
+the entire allowance.
+
+```dotenv
+GATEWAY_BROKER_MAX_OPENING_ESCROW_FLOP=10
+GATEWAY_BROKER_MAX_EXPOSURE_FLOP=10
+```
+
+The broker opens for the larger of the quote and signed minimum, up to the opening
+limit (at most 10 FLOP). Exposure counts all outstanding purchases, including pending
+and draining channels. It excludes fees and frees up as channels settle. Use a dedicated
+balance to bound cumulative spending.
+
+For `list` and `admit`, export the same two values in the shell each time you start a new
+session. The helper needs no wallet or admin key. Do not source the full `broker.env`.
+
+```bash
+export GATEWAY_BROKER_MAX_OPENING_ESCROW_FLOP=10
+export GATEWAY_BROKER_MAX_EXPOSURE_FLOP=10
+```
+
 ## Find a miner
 
 List the models on offer, then the miners this broker can pay for one of them:
@@ -126,8 +160,9 @@ MODEL=qwen/qwen3-8b
 node static-miner.mjs list "$MODEL"
 ```
 
-The broker accepts only offers whose minimum escrow is at most one unit of work, so many live
-offers do not qualify. `last paid settlement` is the best public sign that a miner is serving.
+Check the printed escrow limit. The list shows candidates. An endpoint, a valid signed
+offer and available capacity are still required. `last paid settlement` is a useful sign
+that a miner is serving.
 
 Choose a miner on that list whose endpoint you have, then admit it:
 
@@ -144,6 +179,31 @@ one request may be charged. It does not limit transaction fees.
 
 The route lasts 24 hours. Run `admit` again to renew it, or with another miner to replace it. The
 broker rereads the file without a restart.
+
+### Optional directory refresh
+
+If you have an HTTPS directory and enabled prepaid channels, the image can also check
+and renew routes for you. The directory must return an array of objects with `model`
+(a released model ID), `miner` (SS58 address) and `endpoint` (HTTPS origin).
+Use a separate output directory. Each successful refresh replaces the entire file.
+
+With the two limits exported as above, test a single refresh without any wallet, broker
+env file or data volume.
+
+```bash
+mkdir -p discovered
+docker run --rm --platform linux/amd64 --no-healthcheck \
+  -e FLOP_NETWORK=testnet -e GATEWAY_STATIC_MINERS_FILE=/routes/static-miners.json \
+  -e GATEWAY_BROKER_MAX_OPENING_ESCROW_FLOP -e GATEWAY_BROKER_MAX_EXPOSURE_FLOP \
+  -e GATEWAY_BROKER_DISCOVERY_SOURCE=https://directory.example/miners.json \
+  -e GATEWAY_BROKER_DISCOVERY_MODELS="$MODEL" \
+  -v "$PWD/discovered:/routes" "$BROKER_IMAGE" node dist/broker-discovery.js --once
+```
+
+Replace the example URL with your directory. Check the verified entries before changing
+the Compose mount from `./miners` to `./discovered`. Omit `--once` to keep refreshing.
+The defaults are eight miners per model and a 15-minute interval. Failed refreshes
+leave the last file in place and cannot extend its one-hour admissions.
 
 ## Start the broker
 
@@ -243,7 +303,12 @@ shows which miner answered and that it was paid. It does not prove which hardwar
 - To stop, end traffic, wait for every receipt to settle, then run `docker compose stop`.
 - To go public, put a TLS proxy in front of port 3210 and pass only the `/v1` routes your users
   need. Keep `/admin` and `/health` private.
-- To upgrade, read the release notes, change the digest in `.env` and keep the same wallet and volume.
+- To upgrade, stop traffic, reconcile outstanding requests, stop the broker and back up the
+  volume. Keep the same wallet and volume. Update the image digest in `.env`, copy
+  `static-miner.mjs` and `escrow.mjs` from `tools/broker/`, remove any old code overlays
+  and run `docker compose up -d`. Repeat the checks above before resuming traffic.
+- Before downgrading, drain and reconcile all prepaid channels on the new image. Older
+  images cannot recover those records. A rollback cannot undo fees or settled payments.
 
 ## Troubleshooting
 
@@ -278,6 +343,9 @@ These come from requests:
 | 409 `request_in_progress` | The first request with this ID is still running. Read its receipt. |
 | 409 `miner_unavailable` | The pinned miner is unavailable. Admit it again or pick another. |
 | 429 `miner_capacity_reserved` | Other channels hold all of the miner's capacity. Wait or pick another miner. |
+| 503 `broker_opening_limit` or `broker_exposure_limit` | The quote exceeds the opening cap or outstanding purchases use the available exposure. Check the limits and channels. |
+| 503 `tx_fee_limit` or `tx_fee_unavailable` | The fee exceeds the cap or the broker cannot verify its bound. Check the fee estimate, cap and runtime. |
+| 503 `tx_finality_unknown` | The opening may still land. Keep recovery running with the original journal and signer. Reconcile before retrying. |
 | 503 `model_pricing_unavailable` or `model_feed_unavailable` | The broker has no current price or route. Check that the admission has not expired. |
 | 503 `provider_error` with `no valid miner-signed standing offer` | The miner has no usable offer now. Run `list` again. |
 | 404 `receipt_not_found` | No record for that key and ID. Paid work may still have happened, so check the wallet's channels before you retry. |
