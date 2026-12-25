@@ -6,6 +6,7 @@
 import { renameSync, writeFileSync } from "node:fs";
 import { computeChannel as cc, listDirectSessionOffers, readMeasuredRoot } from "@flop-labs/sdk";
 import { CATALOG, OFFERS, connect, flop, getJson } from "./lib.mjs";
+import { openingLimit } from "./escrow.mjs";
 
 const PRECISIONS = ["FP32", "FP16", "BF16", "INT8", "INT4", "Mixed"];
 const PAGE = 100;
@@ -36,9 +37,9 @@ async function main() {
     const head = await api.rpc.chain.getFinalizedHead();
     const at = await api.at(head);
     const block = (await api.rpc.chain.getHeader(head)).number.toNumber();
-    // An API-key broker takes only offers whose minimum escrow is at most one unit of work.
     const basePerTurn = BigInt(at.consts.computeChannel.basePerTurn.toString());
-    const limit = cc.forceSettlePayable(basePerTurn, 1, 1n, await cc.readModelPricePerGn(at, listed.model_hash));
+    const oneGn = cc.forceSettlePayable(basePerTurn, 1, 1n, await cc.readModelPricePerGn(at, listed.model_hash));
+    const limit = openingLimit(process.env, oneGn);
     const blockMs = Number(at.consts.babe.expectedBlockTime.toString());
     // It also needs 60 s for the turn after keeping back a quarter of the window to close.
     const usable = (offer) => BigInt(offer.minEscrow) > 0n && BigInt(offer.minEscrow) <= limit
@@ -58,7 +59,7 @@ async function main() {
         }
         if (!pagination.hasMore) break;
       }
-      console.log(`${seen} live offers for ${model}; ${miners.size} miners have one this broker can use (minimum escrow up to ${flop(limit)} FLOP)`);
+      console.log(`${seen} live offers for ${model}, ${miners.size} candidate miners (minimum escrow up to ${flop(limit)} FLOP)`);
       for (const [address, { offers, at }] of miners) {
         console.log(`${address}  offers=${offers}  last paid settlement=${at ? new Date(at).toISOString() : "none recent"}`);
       }
